@@ -315,14 +315,26 @@ code{background:var(--grid); padding:1px 5px; border-radius:5px; font-size:.85em
     return out.filter(function(v,i){ return out.indexOf(v)===i; }).sort();
   }
 
-  // "Week of: 16 - 20 Nov" -> the Monday as a Date, only when that date really is a Monday
+  // "Week of: 16 - 20 Nov" or "7 Dec - 11 Dec" -> the Monday as a Date, only when that date really is a Monday
   function weekStart(label){
-    var m = String(label||"").match(/(\d{1,2})\s*(?:-|–|to)\s*\d{1,2}\s+([A-Za-z]{3})/);
-    if(!m) return null;
-    var mi = MONTHS.indexOf(m[2].toLowerCase()); if(mi<0) return null;
+    var s = String(label||"");
+    var day = null, mi = -1, m;
+    // Form A: both ends carry a month ("7 Dec - 11 Dec", "Dec 7 - Dec 11") -> use the first day+month pair
+    if((m = s.match(/(\d{1,2})\s+([A-Za-z]{3,})\s*(?:-|–|to)\s*\d{1,2}\s+[A-Za-z]{3,}/))){
+      day = +m[1]; mi = MONTHS.indexOf(m[2].slice(0,3).toLowerCase());
+    } else if((m = s.match(/([A-Za-z]{3,})\s+(\d{1,2})\s*(?:-|–|to)\s*[A-Za-z]{3,}\s+\d{1,2}/))){
+      day = +m[2]; mi = MONTHS.indexOf(m[1].slice(0,3).toLowerCase());
+    // Form B: one month at the end of the range ("16 - 20 Nov") -> first day with that month
+    } else if((m = s.match(/(\d{1,2})\s*(?:-|–|to)\s*\d{1,2}\s+([A-Za-z]{3,})/))){
+      day = +m[1]; mi = MONTHS.indexOf(m[2].slice(0,3).toLowerCase());
+    // Form C: one month at the start of the range ("Nov 16 - 20") -> month with first day
+    } else if((m = s.match(/([A-Za-z]{3,})\s+(\d{1,2})\s*(?:-|–|to)\s*\d{1,2}/))){
+      day = +m[2]; mi = MONTHS.indexOf(m[1].slice(0,3).toLowerCase());
+    }
+    if(mi<0 || day==null) return null;
     var now = new Date(), best = null;
     [now.getFullYear()-1, now.getFullYear(), now.getFullYear()+1].forEach(function(y){
-      var d = new Date(y, mi, +m[1]);
+      var d = new Date(y, mi, day);
       if(d.getDay()===1 && (!best || Math.abs(d-now) < Math.abs(best-now))) best = d;
     });
     return best;
